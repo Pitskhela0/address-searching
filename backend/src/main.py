@@ -16,7 +16,6 @@ async def get(
         page: int = 1,
         page_size: int = 10
 ) -> dict:
-
     result: dict = await SearchManager().search(
         SearchPersonInfo(
             person_id=person_id,
