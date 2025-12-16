@@ -5,6 +5,7 @@ from backend.src.common.dto import (
     PersonResult,
 )
 from backend.src.services.search.general.strategy import SearchStrategy
+from backend.src.tasks.verification import verify_person_by_id_task
 
 
 class SearchByNameAndSurname(SearchStrategy):
@@ -28,9 +29,8 @@ class SearchByNameAndSurname(SearchStrategy):
         )
 
         if db_results:
-            DoubleChecking.verify_many_by_ids.delay(
-                [p.person_id for p in db_results]
-            )
+            for p in db_results:
+                verify_person_by_id_task.delay(p.person_id)
 
             return {
                 "results": [
@@ -63,13 +63,13 @@ class SearchByNameAndSurname(SearchStrategy):
             surname=surname,
         )
 
-        DatabaseTasks.save_many.delay(cesko_results)
+        DatabaseTasks.save_many.delay(cesko_results)  # celery task
 
         BackgroundFullNameSearch.run.delay(
             first_name=first_name,
             surname=surname,
             skip_ids=ids,
-        )
+        )  # celery task
 
         return {
             "results": [
